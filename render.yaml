@@ -1,0 +1,33 @@
+# One-click deploy: Render -> New -> Blueprint -> pick this repo.
+# Region: choose the one closest to your users (singapore for India). The web service and database must share a region.
+databases:
+  - name: technova-db
+    databaseName: technova
+    user: technova
+    plan: free          # free Render Postgres expires after 30 days; upgrade it to keep your data
+    region: singapore
+
+services:
+  - type: web
+    name: technova-ai
+    runtime: docker
+    plan: free          # sleeps after 15 min idle; change to starter ($7/month) for always-on and faster voice
+    region: singapore
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: postgres
+      - key: ANTHROPIC_API_KEY
+        sync: false       # you will be asked for this when you create the Blueprint
+      - key: DB_HOST
+        fromDatabase: {name: technova-db, property: host}
+      - key: DB_PORT
+        fromDatabase: {name: technova-db, property: port}
+      - key: DB_NAME
+        fromDatabase: {name: technova-db, property: database}
+      - key: DB_USER
+        fromDatabase: {name: technova-db, property: user}
+      - key: DB_PASSWORD
+        fromDatabase: {name: technova-db, property: password}
+# Optional keys can be added later in the service's Environment tab:
+# GEMINI_API_KEY, OPENAI_API_KEY or AZURE_OPENAI_* (realistic images), MONGODB_URI (with SPRING_PROFILES_ACTIVE=postgres,mongo)
