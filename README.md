@@ -3,11 +3,16 @@
   <p><strong>A live-data-grounded AI assistant that shows its sources, verifies its own answers, reads your files, builds downloadable projects, and generates photorealistic images.</strong></p>
 
   <p>
+    <a href="https://technova-ai-production.up.railway.app"><img src="https://img.shields.io/badge/Live%20App-Railway-0B0D0E?logo=railway&logoColor=white" alt="Live App" /></a>
     <a href="https://github.com/shashankshashank4023-cmyk/technova-ai/actions/workflows/ci.yml"><img src="https://github.com/shashankshashank4023-cmyk/technova-ai/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
     <img src="https://img.shields.io/badge/Java-17-orange?logo=openjdk&logoColor=white" alt="Java 17" />
     <img src="https://img.shields.io/badge/Spring%20Boot-3.3.5-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot 3.3.5" />
     <img src="https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white" alt="Docker Ready" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License" /></a>
+  </p>
+
+  <p>
+    <strong>Live Backend &amp; Web App:</strong> <a href="https://technova-ai-production.up.railway.app">https://technova-ai-production.up.railway.app</a>
   </p>
 </div>
 
