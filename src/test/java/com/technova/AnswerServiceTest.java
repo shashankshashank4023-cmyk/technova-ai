@@ -23,4 +23,15 @@ class AnswerServiceTest {
     void hasDefaultTopic() {
         assertNotNull(Topics.ALL.get("general"));
     }
+
+    @Test
+    void buildsOfflineReplyWithLiveSnapshot() {
+        var snap = new LiveDataService.Context("- USD/INR = ₹93.07 (as of 5 Dec, 9:00 PM IST)\n", java.time.Instant.now());
+        String matched = AnswerService.offlineReply("usd rate", "chat", false, true, snap);
+        assertTrue(matched.contains("TechNova Data Store"));
+        assertTrue(matched.contains("USD/INR"));
+        String general = AnswerService.offlineReply("explain recursion", "think", false, false, snap);
+        assertTrue(general.contains("Live Data Demo Mode"));
+        assertTrue(general.contains("ANTHROPIC_API_KEY"));
+    }
 }

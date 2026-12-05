@@ -141,7 +141,11 @@ public class ChatController {
                 if (msgs.isEmpty() || !"user".equals(msgs.get(msgs.size() - 1).role())) throw new IllegalArgumentException("Send a question to answer.");
                 String question = msgs.get(msgs.size() - 1).content();
                 if (voice) {
-                    claude.stream(answers.voiceSystem(t, question), msgs, 200, pieceSender(em, null));
+                    if (!claude.configured()) {
+                        pieceSender(em, null).accept(answers.voiceFallback(question));
+                    } else {
+                        claude.stream(answers.voiceSystem(t, question), msgs, 200, pieceSender(em, null));
+                    }
                 } else {
                     List<ClaudeService.Msg> use = files.prepare(client, msgs);
                     Optional<AnswerService.StreamPlan> plan = answers.streamPlan(t, use, mode, req.live(), Boolean.TRUE.equals(req.verify()));

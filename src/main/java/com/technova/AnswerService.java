@@ -110,7 +110,7 @@ public class AnswerService {
      * (think mode, double-check); the client then falls back to the regular endpoint.
      */
     public Optional<StreamPlan> streamPlan(Topics.Topic t, List<ClaudeService.Msg> msgs, String mode, Boolean liveOverride, boolean verify) {
-        if ("think".equals(mode) || verify) return Optional.empty();
+        if (!claude.configured() || "think".equals(mode) || verify) return Optional.empty();
         String last = msgs.get(msgs.size() - 1).content();
         boolean grounded = "chat".equals(mode);
         LiveDataService.Context ctx = grounded ? data.context(last) : null;
@@ -132,6 +132,15 @@ public class AnswerService {
         String last = msgs.get(msgs.size() - 1).content();
         boolean grounded = "chat".equals(mode) || "think".equals(mode);
         LiveDataService.Context ctx = grounded ? data.context(last) : null;
+        if (!claude.configured()) {
+            LiveDataService.Context snap = ctx != null ? ctx : data.snapshot();
+            String reply = offlineReply(last, mode, voice, ctx != null, snap);
+            String asOf = snap == null ? "" : snap.asOf().toString();
+            String note = ctx != null
+                    ? "Live Data Store mode (set ANTHROPIC_API_KEY on the server for full AI)"
+                    : "Demo mode: ANTHROPIC_API_KEY is not set on the server yet";
+            return new Answer(reply, List.of(), false, Instant.now().toString(), false, ctx != null, asOf, false, note);
+        }
         boolean live = liveOverride != null ? liveOverride : grounded && (looksLive(last) || ctx != null);
         if (voice) live = false; // web search takes seconds; spoken answers use the data store or say they cannot check
         String q = last.trim().toLowerCase(Locale.ROOT);
@@ -197,6 +206,40 @@ public class AnswerService {
             store.put(new KnowledgeStore.Item(t.id(), q, text, srcList, a.asOf(), System.currentTimeMillis()));
         }
         return a;
+    }
+
+    /** Short spoken fallback when the server has no Anthropic API key configured yet. */
+    public String voiceFallback(String question) {
+        LiveDataService.Context ctx = data.context(question);
+        if (ctx != null) {
+            return "From the TechNova data store: " + ctx.text().replace("\n- ", "; ").replace("- ", "").trim();
+        }
+        return "The server is running in live data demo mode because ANTHROPIC_API_KEY is not set yet. You can ask me for exchange rates, crypto prices, weather, or headlines.";
+    }
+
+    /** Deterministic response when ANTHROPIC_API_KEY is not configured, grounded in the live data store when available. */
+    static String offlineReply(String question, String mode, boolean voice, boolean matched, LiveDataService.Context snap) {
+        if (voice) {
+            if (matched && snap != null) return "From the TechNova data store: " + snap.text().replace("\n- ", "; ").replace("- ", "").trim();
+            return "Live data demo mode is active because ANTHROPIC_API_KEY is not set yet. Ask about exchange rates, Bitcoin, weather, or news.";
+        }
+        StringBuilder sb = new StringBuilder();
+        if (matched && snap != null) {
+            sb.append("**Live from the TechNova Data Store:**\n\n").append(snap.text().trim())
+                    .append("\n\n*Running in Live Data Demo Mode (`ANTHROPIC_API_KEY` is not set on the server yet). Add `ANTHROPIC_API_KEY` in your host's environment variables to enable full Claude AI reasoning, Think, Build, and Create modes.*");
+        } else {
+            sb.append("**TechNova AI is running in Live Data Demo Mode** because `ANTHROPIC_API_KEY` is not set on the server yet.\n\n")
+                    .append("Once you add `ANTHROPIC_API_KEY` in your Railway/Render environment variables and redeploy, full **")
+                    .append(mode == null ? "chat" : mode)
+                    .append("** AI responses, web search, Think cross-checking, Build code generation, and document analysis will unlock automatically.\n\n");
+            if (snap != null) {
+                sb.append("Meanwhile, here is the latest live data collected by this server:\n\n").append(snap.text().trim());
+            } else {
+                sb.append("Live data is currently initializing — try checking again in a few seconds.");
+            }
+        }
+        sb.append("\n\nFollow-ups: What is the USD to INR rate right now? | What is the weather and Bitcoin price? | Show the latest news headlines");
+        return sb.toString();
     }
 
     private CompletableFuture<ClaudeService.Result> start(String system, List<ClaudeService.Msg> msgs, boolean search) {
