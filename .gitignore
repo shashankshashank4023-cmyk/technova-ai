@@ -1,9 +1,9 @@
 target/
 .idea/
 *.iml
+.vscode/
+.DS_Store
 .env
-data/
+.env.local
 data/
 *.log
-.env
-.env
